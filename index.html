@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b71c1c">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>服装盘点</title>
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--fg:#1b1b1b;--sub:#666;--pri:#c62828;--prif:#fff;--line:#ddd;--ok:#2e7d32;--bar:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#1f1f1f;--fg:#f2f2f2;--sub:#aaa;--pri:#ef5350;--prif:#1b1b1b;--line:#3a3a3a;--ok:#81c784;--bar:#2a1212}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:20px}
+#app{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff;display:flex;align-items:center;gap:8px;padding:12px 12px;padding-top:calc(12px + env(safe-area-inset-top))}
+header h1{flex:1;font-size:24px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:12px;min-height:48px;min-width:48px;font-size:18px;padding:0 14px}
+main{flex:1;padding:12px 12px 150px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:flex;align-items:center;gap:10px}
+.item{min-height:76px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.item .name{flex:1;font-size:26px;font-weight:600;word-break:break-all}
+.item .cnt{font-size:26px;font-weight:700;color:var(--pri)}
+.item .more{background:none;border:1px solid var(--line);color:var(--fg);border-radius:12px;min-width:48px;min-height:48px;font-size:22px}
+.size{padding:10px 12px}
+.size .sn{width:84px;font-size:26px;font-weight:700;word-break:break-all}
+.size .num{flex:1;text-align:center;font-size:40px;font-weight:800;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--fg);min-height:64px}
+.pm{width:72px;height:72px;min-width:72px;border-radius:18px;border:0;font-size:46px;font-weight:700;background:var(--pri);color:var(--prif);line-height:1;touch-action:manipulation}
+.pm.minus{background:var(--card);color:var(--pri);border:3px solid var(--pri)}
+.pm:active{transform:scale(.94)}
+.small{min-height:48px;min-width:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:18px;padding:0 12px}
+.btn{min-height:56px;border-radius:14px;border:0;background:var(--pri);color:var(--prif);font-size:21px;font-weight:700;padding:0 18px;width:100%;margin-bottom:12px}
+.btn.alt{background:var(--card);color:var(--fg);border:2px solid var(--line)}
+.btn.danger{background:#b71c1c;color:#fff}
+.total{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom));font-size:24px;font-weight:700;text-align:center;z-index:4}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;background:var(--pri);color:var(--prif);border:0;border-radius:32px;min-height:64px;padding:0 26px;font-size:22px;font-weight:700;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.empty{text-align:center;color:var(--sub);padding:40px 10px;font-size:22px;line-height:1.6}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;background:#323232;color:#fff;border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;z-index:20;font-size:19px}
+.toast span{flex:1}
+.toast button{background:none;border:0;color:#ffcc80;font-size:21px;font-weight:700;min-height:52px;padding:0 16px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.dlg{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:480px}
+.dlg h2{margin:0 0 12px;font-size:24px}
+.dlg p{margin:0 0 14px;line-height:1.5}
+.dlg input{width:100%;font-size:26px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);margin-bottom:14px}
+.dlg .acts{display:flex;gap:10px}.dlg .acts .btn{margin:0}
+.h{font-size:17px;line-height:1.5;border-bottom:1px solid var(--line);padding:8px 0}
+.h b{font-size:19px}.sub{color:var(--sub);font-size:17px}
+.sec{color:var(--sub);font-size:17px;margin:14px 4px 8px}
+.upd{font-size:16px;color:var(--sub);text-align:center;margin:16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+var KEY='fuzhuang-pandian-v1';
+var DEFAULT_SIZES=['XS','S','M','L','XL','XXL','3XL'];
+var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
+var state=load();
+var view={page:'home',item:null};
+var undo=null,undoTimer=null;
+
+function load(){
+  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))return s}catch(e){}
+  return {items:[],history:[]};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('保存失败：手机存储空间可能不足')}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function itemTotal(it){return it.sizes.reduce(function(a,s){return a+s.count},0)}
+function grand(){return state.items.reduce(function(a,i){return a+itemTotal(i)},0)}
+function find(id){return state.items.filter(function(i){return i.id===id})[0]}
+function pad(n){return n<10?'0'+n:''+n}
+function fmt(t,sec){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+(sec?':'+pad(d.getSeconds()):'')}
+function vib(){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+
+/* ---------- undo ---------- */
+function snapshot(){return JSON.stringify(state)}
+function offerUndo(snap,msg){
+  undo=snap;clearTimeout(undoTimer);
+  undoTimer=setTimeout(function(){undo=null;renderToast()},5000);
+  renderToast(msg);
+}
+function doUndo(){
+  if(!undo)return;
+  state=JSON.parse(undo);undo=null;clearTimeout(undoTimer);
+  if(view.item&&!find(view.item))view={page:'home',item:null};
+  save();render();
+}
+function renderToast(msg){
+  var t=document.getElementById('toast');
+  if(!undo){if(t)t.remove();return}
+  if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}
+  t.innerHTML='<span>'+esc(msg||'已修改')+'</span><button id="undoBtn">撤销</button>';
+  document.getElementById('undoBtn').onclick=doUndo;
+}
+
+/* ---------- dialogs ---------- */
+function dialog(opts){
+  return new Promise(function(res){
+    var m=document.createElement('div');m.className='mask';
+    m.innerHTML='<div class="dlg" role="dialog"><h2>'+esc(opts.title)+'</h2>'+(opts.msg?'<p>'+esc(opts.msg)+'</p>':'')+
+      (opts.input?'<input id="dIn" '+(opts.num?'inputmode="numeric" pattern="[0-9]*"':'')+' placeholder="'+esc(opts.label||'')+'" value="'+esc(opts.value||'')+'">':'')+
+      '<div class="acts"><button class="btn alt" id="dNo">取消</button><button class="btn '+(opts.danger?'danger':'')+'" id="dYes">'+esc(opts.ok||'确定')+'</button></div></div>';
+    document.body.appendChild(m);
+    var inp=m.querySelector('#dIn');
+    if(inp){inp.focus();inp.select()}
+    function close(v){m.remove();res(v)}
+    m.querySelector('#dNo').onclick=function(){close(null)};
+    m.querySelector('#dYes').onclick=function(){close(inp?inp.value:true)};
+    if(inp)inp.onkeydown=function(e){if(e.key==='Enter')close(inp.value)};
+  });
+}
+function confirmD(title,msg,ok){return dialog({title:title,msg:msg,ok:ok||'确定',danger:true}).then(function(v){return v===true})}
+function promptD(title,label,value,num){return dialog({title:title,label:label,value:value,input:true,num:num}).then(function(v){return v===null?null:String(v).trim()})}
+
+/* ---------- actions ---------- */
+function addItem(){
+  promptD('新增款式','款式名称（例如 T恤）','').then(function(n){
+    if(!n)return;
+    var snap=snapshot();
+    state.items.push({id:uid(),name:n,sizes:DEFAULT_SIZES.map(function(s){return {id:uid(),name:s,count:0}})});
+    save();render();offerUndo(snap,'已新增「'+n+'」');
+  });
+}
+function renameItem(it){
+  promptD('改名','款式名称',it.name).then(function(n){
+    if(!n||n===it.name)return;
+    var snap=snapshot();it.name=n;save();render();offerUndo(snap,'已改名');
+  });
+}
+function deleteItem(it){
+  confirmD('删除款式','确定删除「'+it.name+'」？它的所有尺码和件数都会一起删除。','删除').then(function(ok){
+    if(!ok)return;
+    var snap=snapshot();
+    state.items=state.items.filter(function(i){return i!==it});
+    if(view.item===it.id)view={page:'home',item:null};
+    save();render();offerUndo(snap,'已删除「'+it.name+'」');
+  });
+}
+function itemMenu(it){
+  var m=document.createElement('div');m.className='mask';
+  m.innerHTML='<div class="dlg"><h2>'+esc(it.name)+'</h2><button class="btn" id="a1">改名</button><button class="btn danger" id="a2">删除</button><button class="btn alt" id="a3">取消</button></div>';
+  document.body.appendChild(m);
+  m.querySelector('#a1').onclick=function(){m.remove();renameItem(it)};
+  m.querySelector('#a2').onclick=function(){m.remove();deleteItem(it)};
+  m.querySelector('#a3').onclick=function(){m.remove()};
+}
+function setCount(it,sz,n,msg){
+  n=Math.max(0,Math.floor(n)||0);
+  if(n===sz.count)return;
+  var snap=snapshot();
+  state.history.unshift({t:Date.now(),item:it.name,size:sz.name,before:sz.count,after:n});
+  if(state.history.length>5000)state.history.length=5000;
+  sz.count=n;save();render();offerUndo(snap,msg||(it.name+' '+sz.name+'：'+n));
+}
+function addSize(it){
+  promptD('新增尺码','尺码名称（例如 4XL）','').then(function(n){
+    if(!n)return;var snap=snapshot();
+    it.sizes.push({id:uid(),name:n,count:0});save();render();offerUndo(snap,'已新增尺码 '+n);
+  });
+}
+function sizeMenu(it,sz,idx){
+  var m=document.createElement('div');m.className='mask';
+  m.innerHTML='<div class="dlg"><h2>尺码 '+esc(sz.name)+'</h2>'+
+   '<button class="btn alt" id="s1">改名</button>'+
+   '<button class="btn alt" id="s2"'+(idx===0?' disabled':'')+'>↑ 上移</button>'+
+   '<button class="btn alt" id="s3"'+(idx===it.sizes.length-1?' disabled':'')+'>↓ 下移</button>'+
+   '<button class="btn danger" id="s4">删除</button><button class="btn alt" id="s5">关闭</button></div>';
+  document.body.appendChild(m);
+  m.querySelector('#s5').onclick=function(){m.remove()};
+  m.querySelector('#s1').onclick=function(){m.remove();promptD('尺码改名','尺码名称',sz.name).then(function(n){
+    if(!n||n===sz.name)return;var snap=snapshot();sz.name=n;save();render();offerUndo(snap,'已改名')})};
+  function mv(d){return function(){m.remove();var snap=snapshot();var j=idx+d;var t=it.sizes[idx];it.sizes[idx]=it.sizes[j];it.sizes[j]=t;save();render();offerUndo(snap,'已移动')}}
+  m.querySelector('#s2').onclick=mv(-1);m.querySelector('#s3').onclick=mv(1);
+  m.querySelector('#s4').onclick=function(){m.remove();confirmD('删除尺码','确定删除尺码「'+sz.name+'」（现有 '+sz.count+' 件）？','删除').then(function(ok){
+    if(!ok)return;var snap=snapshot();it.sizes.splice(idx,1);save();render();offerUndo(snap,'已删除尺码')})};
+}
+
+/* ---------- export ---------- */
+function summaryText(){
+  var lines=['服装盘点 '+fmt(Date.now())];
+  state.items.forEach(function(it){
+    var parts=it.sizes.filter(function(s){return s.count>0}).map(function(s){return s.name+' '+s.count});
+    lines.push(it.name+'：'+(parts.length?parts.join('、'):'无')+'（共 '+itemTotal(it)+'）');
+  });
+  lines.push('总数：'+grand());
+  return lines.join('\n');
+}
+function csvText(){
+  function q(v){v=String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+  var rows=['款式,尺码,件数'];
+  state.items.forEach(function(it){it.sizes.forEach(function(s){rows.push([q(it.name),q(s.name),s.count].join(','))})});
+  return rows.join('\r\n');
+}
+function download(name,text,type){
+  var blob=new Blob(['\ufeff'+text],{type:type||'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+function stamp(){var d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())}
+function exportCsv(){download('服装盘点-'+stamp()+'.csv',csvText())}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}ta.remove()});
+}
+function share(){
+  var t=summaryText();
+  if(navigator.share){navigator.share({title:'服装盘点',text:t}).catch(function(e){if(e&&e.name!=='AbortError')fallback()})}
+  else fallback();
+  function fallback(){copyText(t).then(function(){dialog({title:'已复制',msg:'盘点单文字已复制，可以直接粘贴到 WhatsApp。\n\n'+t,ok:'好'})},
+    function(){dialog({title:'盘点单',msg:t,ok:'好'})})}
+}
+function resetAll(){
+  confirmD('全部归零？','所有款式的所有尺码件数都会变成 0。','继续').then(function(ok){
+    if(!ok)return;
+    confirmD('再确认一次','真的要开始新盘点吗？归零前会先自动下载 CSV 备份。','备份并归零').then(function(ok2){
+      if(!ok2)return;
+      exportCsv();
+      var snap=snapshot();
+      state.items.forEach(function(it){it.sizes.forEach(function(s){
+        if(s.count!==0){state.history.unshift({t:Date.now(),item:it.name,size:s.name,before:s.count,after:0});s.count=0}})});
+      save();view={page:'home',item:null};render();offerUndo(snap,'已全部归零');
+    });
+  });
+}
+
+/* ---------- render ---------- */
+function hdr(title,back,right){
+  return '<header>'+(back?'<button id="back" aria-label="返回">← 返回</button>':'')+'<h1>'+esc(title)+'</h1>'+(right||'')+'</header>';
+}
+function render(){
+  var app=document.getElementById('app');
+  if(view.page==='detail'&&!find(view.item))view={page:'home',item:null};
+  var h='';
+  if(view.page==='home'){
+    h=hdr('服装盘点',false,'<button id="goHist">历史</button><button id="goSet">设置</button>')+'<main>';
+    if(!state.items.length)h+='<div class="empty">还没有款式<br>点右下角「＋新增款式」开始<br>（例如：T恤、外套、裤子）</div>';
+    state.items.forEach(function(it){
+      h+='<div class="card item row" data-id="'+it.id+'"><div class="name">'+esc(it.name)+'</div><div class="cnt">'+itemTotal(it)+' 件</div><button class="more" data-more="'+it.id+'" aria-label="更多">⋯</button></div>';
+    });
+    h+='</main><button class="fab" id="add">＋新增款式</button><div class="total">全部服装总数：'+grand()+' 件</div>';
+  }else if(view.page==='detail'){
+    var it=find(view.item);
+    h=hdr(it.name,true,'<button id="addSz">＋尺码</button>')+'<main>';
+    it.sizes.forEach(function(s,i){
+      h+='<div class="card size row" data-sid="'+s.id+'"><div class="sn" data-menu="'+i+'">'+esc(s.name)+'</div>'+
+        '<button class="pm minus" data-d="-1" aria-label="减一">－</button>'+
+        '<button class="num" data-num="1" aria-label="输入数字">'+s.count+'</button>'+
+        '<button class="pm" data-d="1" aria-label="加一">＋</button>'+
+        '<button class="small" data-menu="'+i+'" aria-label="尺码选项">⋯</button></div>';
+    });
+    if(!it.sizes.length)h+='<div class="empty">没有尺码，点右上角「＋尺码」</div>';
+    h+='<div class="upd">点尺码名称或「⋯」可改名、排序、删除</div></main><div class="total">'+esc(it.name)+' 合计：'+itemTotal(it)+' 件</div>';
+  }else if(view.page==='history'){
+    h=hdr('历史记录',true)+'<main>';
+    if(!state.history.length)h+='<div class="empty">还没有记录</div>';
+    state.history.slice(0,500).forEach(function(r){
+      h+='<div class="h"><span class="sub">'+fmt(r.t,true)+'</span><br><b>'+esc(r.item)+' · '+esc(r.size)+'</b>　'+r.before+' → '+r.after+'</div>';
+    });
+    h+='</main>';
+  }else if(view.page==='settings'){
+    h=hdr('设置',true)+'<main>'+
+     '<div class="sec">导出</div><button class="btn" id="bShare">分享盘点单（文字）</button><button class="btn alt" id="bCsv">导出 CSV 文件</button>'+
+     '<div class="sec">新一轮盘点</div><button class="btn danger" id="bReset">全部归零，开始新盘点</button>'+
+     '<div class="upd">资料只保存在这台手机的浏览器里，不需要登录。<br>可以「添加到主屏幕」像 App 一样使用，没网络也能用。<br>清除浏览器数据会丢失资料，请定期导出 CSV。</div></main>';
+  }
+  app.innerHTML=h;
+  bind();
+}
+function $(id){return document.getElementById(id)}
+function bind(){
+  if($('back'))$('back').onclick=function(){view={page:'home',item:null};render()};
+  if($('goHist'))$('goHist').onclick=function(){view={page:'history'};render()};
+  if($('goSet'))$('goSet').onclick=function(){view={page:'settings'};render()};
+  if($('add'))$('add').onclick=addItem;
+  if($('addSz'))$('addSz').onclick=function(){addSize(find(view.item))};
+  if($('bShare'))$('bShare').onclick=share;
+  if($('bCsv'))$('bCsv').onclick=exportCsv;
+  if($('bReset'))$('bReset').onclick=resetAll;
+  document.querySelectorAll('.item').forEach(function(el){
+    var id=el.getAttribute('data-id'),timer=null,long=false;
+    el.addEventListener('touchstart',function(){long=false;timer=setTimeout(function(){long=true;vib();itemMenu(find(id))},600)},{passive:true});
+    ['touchend','touchmove','touchcancel'].forEach(function(ev){el.addEventListener(ev,function(){clearTimeout(timer)},{passive:true})});
+    el.addEventListener('contextmenu',function(e){e.preventDefault();itemMenu(find(id))});
+    el.onclick=function(e){
+      if(e.target.getAttribute('data-more')){itemMenu(find(id));return}
+      if(long){long=false;return}
+      view={page:'detail',item:id};render();
+    };
+  });
+  document.querySelectorAll('.size').forEach(function(el){
+    var it=find(view.item),sid=el.getAttribute('data-sid');
+    var sz=it.sizes.filter(function(s){return s.id===sid})[0];
+    el.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){
+      var d=parseInt(b.getAttribute('data-d'),10);if(d<0&&sz.count<=0)return;vib();setCount(it,sz,sz.count+d)}});
+    el.querySelector('[data-num]').onclick=function(){
+      promptD(it.name+' '+sz.name,'输入件数',String(sz.count),true).then(function(v){
+        if(v===null||v==='')return;var n=parseInt(v,10);if(isNaN(n)||n<0){dialog({title:'请输入 0 或更大的数字',ok:'好'});return}
+        setCount(it,sz,n)});
+    };
+    el.querySelectorAll('[data-menu]').forEach(function(b){b.onclick=function(){sizeMenu(it,sz,it.sizes.indexOf(sz))}});
+  });
+}
+render();
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+})();
+</script>
+</body>
+</html>
